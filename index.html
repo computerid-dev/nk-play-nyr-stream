@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="brutal">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NK Play - Masuk</title>
+<script>
+(function () {
+  try { if (localStorage.getItem("nkplay-theme") === "glass") document.documentElement.dataset.theme = "glass"; } catch (e) {}
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+[data-theme=brutal]{--bg:#FFF8E7;--ink:#000;--paper:#fff;--accent:#FFD93D;--accent2:#4D96FF;--border:3px solid #000;--shadow:4px 4px 0 #000;--shadow-hover:2px 2px 0 #000;--shadow-active:0 0 0 #000;--radius:0}
+[data-theme=glass]{--bg:linear-gradient(135deg,#8fb4ff,#c9b0ff 55%,#ffc2d1);--ink:#14213d;--paper:rgba(255,255,255,.3);--accent:rgba(255,255,255,.55);--accent2:#3b6cf6;--border:1px solid rgba(255,255,255,.7);--shadow:0 8px 32px rgba(20,33,61,.18),inset 0 1px 0 rgba(255,255,255,.85);--shadow-hover:0 4px 16px rgba(20,33,61,.16),inset 0 1px 0 rgba(255,255,255,.85);--shadow-active:inset 0 1px 0 rgba(255,255,255,.85);--radius:22px}
+[data-theme=glass] .card,[data-theme=glass] .btn{-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif}
+.card{width:100%;max-width:400px;padding:24px;background:var(--paper);border:var(--border);box-shadow:var(--shadow);border-radius:var(--radius)}
+h1{display:flex;align-items:center;gap:12px;margin:28px 0 8px;font-size:42px;font-weight:700;letter-spacing:-.02em}
+.tri{width:0;height:0;border-left:28px solid var(--accent2);border-top:17px solid transparent;border-bottom:17px solid transparent}
+p{margin:0 0 20px;line-height:1.5}
+.btn{padding:12px 24px;background:var(--accent);color:var(--ink);border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);font:700 16px "Space Grotesk",system-ui,sans-serif;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}
+.btn:hover{transform:translate(2px,2px);box-shadow:var(--shadow-hover)}
+.btn:active{transform:translate(4px,4px);box-shadow:var(--shadow-active)}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.btn:disabled{background:#ddd;color:#666;box-shadow:none;cursor:not-allowed}
+.btn.main{width:100%}
+.switch{display:flex;gap:8px}
+.sm{flex:1;padding:8px 10px;font-size:14px;background:var(--paper);box-shadow:none}
+.sm[aria-pressed=true]{background:var(--accent)}
+#ava{display:block;width:64px;height:64px;margin-bottom:12px;object-fit:cover;border:var(--border);border-radius:var(--radius)}
+#name{font-weight:700;font-size:18px}
+#msg{min-height:1.5em;margin:16px 0 0;font-weight:700}
+nav{display:flex;gap:16px;margin-top:20px;font-size:14px}
+a{color:inherit;font-weight:700}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="switch" role="group" aria-label="Pilih tema">
+    <button class="btn sm" data-t="brutal" aria-pressed="true">Neo Brutalism</button>
+    <button class="btn sm" data-t="glass" aria-pressed="false">Liquid Glass</button>
+  </div>
+  <h1><span class="tri" aria-hidden="true"></span>NK Play</h1>
+  <p>Video pendek dan foto. Batasnya ukuran file, bukan durasi.</p>
+  <div id="out"><button id="login" class="btn main">Masuk dengan Google</button></div>
+  <div id="in" hidden>
+    <img id="ava" alt="Foto profil" referrerpolicy="no-referrer">
+    <p id="name"></p>
+    <button id="logout" class="btn main">Keluar</button>
+  </div>
+  <p id="msg" role="status"></p>
+  <nav><a href="/privacy">Kebijakan Privasi</a><a href="/terms">Syarat Layanan</a></nav>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const $ = (id) => document.getElementById(id);
+const say = (t) => { $("msg").textContent = t; };
+const root = document.documentElement;
+
+function setTheme(t) {
+  root.dataset.theme = t;
+  document.querySelectorAll("[data-t]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+  try { localStorage.setItem("nkplay-theme", t); } catch (e) {}
+}
+document.querySelectorAll("[data-t]").forEach((b) => { b.onclick = () => setTheme(b.dataset.t); });
+setTheme(root.dataset.theme);
+
+const ERR = {
+  "auth/popup-closed-by-user": "Login dibatalkan.",
+  "auth/popup-blocked": "Popup diblokir browser. Izinkan popup untuk situs ini, lalu coba lagi.",
+  "auth/unauthorized-domain": "Domain ini belum terdaftar di Firebase (Authorized domains).",
+  "auth/network-request-failed": "Koneksi bermasalah. Periksa internet lalu coba lagi."
+};
+
+try {
+  const r = await fetch("/api/config");
+  if (!r.ok) throw new Error("config");
+  const auth = getAuth(initializeApp(await r.json()));
+  $("login").onclick = async () => {
+    say("");
+    try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+    catch (e) { say(ERR[e.code] || "Login gagal (" + (e.code || "tidak diketahui") + ")."); }
+  };
+  $("logout").onclick = () => signOut(auth);
+  onAuthStateChanged(auth, (u) => {
+    $("out").hidden = !!u;
+    $("in").hidden = !u;
+    if (u) {
+      $("name").textContent = u.displayName || u.email;
+      $("ava").hidden = !u.photoURL;
+      if (u.photoURL) $("ava").src = u.photoURL;
+    }
+  });
+} catch (e) {
+  say("Konfigurasi gagal dimuat. Muat ulang halaman.");
+  $("login").disabled = true;
+}
+</script>
+</body>
+</html>

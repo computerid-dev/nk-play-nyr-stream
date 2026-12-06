@@ -1,0 +1,7 @@
+body{margin:0;padding:24px 16px;background:#FFF8E7;color:#000;font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.6}
+main{max-width:680px;margin:0 auto;padding:24px;background:#fff;border:3px solid #000;box-shadow:4px 4px 0 #000}
+h1{margin:0 0 4px;font-size:32px}
+h2{margin:28px 0 8px;padding-bottom:4px;font-size:20px;border-bottom:3px solid #000}
+p,li{max-width:70ch}
+a{color:#000;font-weight:700}
+small{display:block;margin-bottom:8px}
